@@ -1,0 +1,24 @@
+{
+  "versao": 1,
+  "atualizado_em": "2026-01-01 09:00",
+  "contatos": [
+    {
+      "nome": "Fulano de Tal",
+      "apelidos": ["fulano"],
+      "telefone": "5500900000001",
+      "lid": null,
+      "contexto": "cliente de exemplo",
+      "instancia": "minha_instancia",
+      "conferido_em": "2026-01-01"
+    },
+    {
+      "nome": "Beltrano Souza",
+      "apelidos": ["beltrano", "bel"],
+      "telefone": "5500900000002",
+      "lid": "100000000000002@lid",
+      "contexto": "fornecedor de exemplo",
+      "instancia": "minha_instancia",
+      "conferido_em": "2026-01-01"
+    }
+  ]
+}
