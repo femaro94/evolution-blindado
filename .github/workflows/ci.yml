@@ -1,0 +1,85 @@
+# CI do evolution-blindado: testes dos 3 módulos de código e varredura de segredo e dado pessoal.
+# Não usa nenhum segredo do repositório.
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  mcp:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [18, 22]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm ci
+        working-directory: mcp
+      - run: npm test
+        working-directory: mcp
+      - name: bundle versionado igual ao build novo
+        run: git diff --exit-code mcp/dist/
+
+  motores:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v6
+      - run: pwsh -NoProfile -File skills/whatsapp-ler-conversas/scripts/wa-read.selftest.ps1
+      - run: pwsh -NoProfile -File skills/whatsapp-enviar-texto/scripts/wa-send.selftest.ps1
+
+  vigia:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [18, 22]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ matrix.node }}
+      # Arquivos um por um, nunca a pasta: o Node 22 não aceita a pasta e o Node 18 roda o auxiliar como teste.
+      - run: node --test vigia/test/nucleo.test.mjs vigia/test/vigia.test.mjs
+
+  segredos:
+    runs-on: ubuntu-latest
+    steps:
+      # HEAD do PR em vez do merge de teste: o portão confere os commits reais do PR.
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      # Sem modo detalhado: ele mostraria o e-mail do autor no log, que é público.
+      - name: gitleaks no histórico
+        run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1 git --no-banner --redact /repo
+      - name: gitleaks na árvore
+        run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1 dir --no-banner --redact /repo
+      - name: portão
+        run: node .github/portao.mjs --historico
+      - name: matcher do hook igual a mcp/destrutivas.json
+        run: |
+          node -e '
+            const fs = require("fs");
+            const plugin = JSON.parse(fs.readFileSync(".claude-plugin/plugin.json", "utf8"));
+            const lista = JSON.parse(fs.readFileSync("mcp/destrutivas.json", "utf8"));
+            const grupo = plugin.hooks.PreToolUse[0].matcher.match(/__\((.+)\)\$$/);
+            const hook = grupo ? grupo[1].split("|").sort().join(",") : "";
+            if (hook !== [...lista].sort().join(",")) {
+              console.error("matcher do hook diferente de mcp/destrutivas.json");
+              process.exit(1);
+            }
+            console.log("matcher do hook igual a mcp/destrutivas.json");
+          '
