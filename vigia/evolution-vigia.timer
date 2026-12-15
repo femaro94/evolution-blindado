@@ -1,0 +1,10 @@
+[Unit]
+Description=Roda o vigia anti-queda da Evolution API a cada 3 minutos
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=3min
+AccuracySec=10s
+
+[Install]
+WantedBy=timers.target

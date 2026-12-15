@@ -1,0 +1,10 @@
+[Unit]
+Description=Vigia anti-queda da Evolution API (um ciclo)
+Wants=network-online.target
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/node /opt/evolution-blindado/vigia/vigia.mjs --config /etc/evolution-vigia.json
+EnvironmentFile=/etc/evolution-vigia.env
+StateDirectory=evolution-vigia

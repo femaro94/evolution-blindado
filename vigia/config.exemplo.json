@@ -1,0 +1,21 @@
+{
+  "alvo": "minha_instancia",
+  "referencia": null,
+  "grupoJid": null,
+  "soEnvia": false,
+  "fusoHoras": -3,
+  "piso": { "ativoMin": 30, "madrugadaMin": 150, "semLeituraMin": 180, "madrugada": [1, 4] },
+  "strikes": 2,
+  "realarmeMin": 120,
+  "gracaMin": 15,
+  "cadenciaMin": 3,
+  "cura": { "intervaloMin": 60, "max": 3, "recusaCooldownMin": 15 },
+  "reinicio": { "modo": "container", "nome": "evolution_api" },
+  "docker": ["docker"],
+  "captura": { "janelaMin": 60, "tetoSeg": 60 },
+  "dados": "/var/lib/evolution-vigia",
+  "avisos": [
+    { "tipo": "webhook", "url": "https://ntfy.exemplo.com/meu-topico-secreto", "formato": "texto" }
+  ],
+  "heartbeat": null
+}
