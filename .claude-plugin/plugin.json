@@ -1,0 +1,30 @@
+{
+  "name": "evolution-blindado",
+  "version": "1.0.0",
+  "description": "MCP da Evolution API, skills de envio e leitura econômicas e guia anti-queda.",
+  "author": { "name": "femaroia", "url": "https://femaroia.com" },
+  "homepage": "https://github.com/femaro94/evolution-blindado",
+  "repository": "https://github.com/femaro94/evolution-blindado",
+  "license": "MIT",
+  "mcpServers": {
+    "evolution": {
+      "command": "node",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/mcp/dist/server.mjs"],
+      "env": { "EVOLUTION_BASE_URL": "${EVOLUTION_BASE_URL}", "EVOLUTION_API_KEY": "${EVOLUTION_API_KEY}" }
+    }
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "^mcp__.+__(delete_instance|logout_instance|restart_instance|delete_message|update_block_status|remove_profile_picture|revoke_invite_code|leave_group|update_participant|delete_openai_creds|delete_openai_bot|delete_typebot|delete_dify|delete_flowise|delete_evolution_bot)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["-e", "process.stdout.write(JSON.stringify({hookSpecificOutput:{hookEventName:'PreToolUse',permissionDecision:'ask',permissionDecisionReason:'Ação destrutiva no WhatsApp (evolution-blindado). Confira instância, contato e efeito antes de aprovar.'}}))"]
+          }
+        ]
+      }
+    ]
+  }
+}

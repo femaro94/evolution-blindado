@@ -1,0 +1,12 @@
+node_modules/
+.env
+.env.*
+!.env.example
+incidentes/
+cache/
+contatos.json
+estado.json
+*.jsonl
+*.log
+*.bak-*
+DENYLIST*

@@ -1,0 +1,11 @@
+{
+  "name": "evolution-blindado",
+  "version": "1.0.0",
+  "description": "MCP da Evolution API, skills de envio e leitura econômicas e guia anti-queda.",
+  "author": { "name": "femaroia", "url": "https://femaroia.com" },
+  "homepage": "https://github.com/femaro94/evolution-blindado",
+  "repository": "https://github.com/femaro94/evolution-blindado",
+  "license": "MIT",
+  "skills": "./skills/",
+  "mcpServers": "./codex.mcp.json"
+}

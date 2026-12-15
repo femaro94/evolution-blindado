@@ -1,0 +1,12 @@
+{
+  "name": "femaroia",
+  "interface": { "displayName": "femaroia" },
+  "plugins": [
+    {
+      "name": "evolution-blindado",
+      "source": { "source": "url", "url": "https://github.com/femaro94/evolution-blindado.git", "ref": "main" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Productivity"
+    }
+  ]
+}

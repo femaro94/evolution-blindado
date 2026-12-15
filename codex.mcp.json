@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "evolution": {
+      "command": "node",
+      "args": ["./mcp/dist/server.mjs"],
+      "cwd": ".",
+      "env_vars": ["EVOLUTION_BASE_URL", "EVOLUTION_API_KEY"],
+      "startup_timeout_sec": 20,
+      "default_tools_approval_mode": "prompt"
+    }
+  }
+}
