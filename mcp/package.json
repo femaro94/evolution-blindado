@@ -1,0 +1,22 @@
+{
+  "name": "evolution-blindado-mcp",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "MCP completo da Evolution API (WhatsApp): tools nomeadas, validação de entrada, guardas no raw_request e redação de segredos.",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "npm run build && node --test test/server.test.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.29.0",
+    "ajv": "8.20.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}
