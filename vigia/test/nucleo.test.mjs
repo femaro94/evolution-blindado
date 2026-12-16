@@ -137,6 +137,14 @@ test('texto do alarme: fuso escrito, linha de ação, sem URL', () => {
   assert.ok(r.texto.includes('Para agir na mão: reinicie o CONTAINER (`docker restart evolution_api`). Reiniciar só a instância pela API não resolveu nos 4 testes.'));
   assert.doesNotMatch(r.texto, /https?:/);
   assert.match(r.textoCura, /Tentativa 1 de 3/);
+  assert.match(r.textoCura, /próxima mensagem recebida/);
+});
+
+test('soEnvia: sonda com Connection Closed cura e o VOLTOU depende da sonda', () => {
+  const socket = { status: 500, corpo: { status: 500, error: 'Internal Server Error', response: { message: ['Connection Closed'] } } };
+  const r = rodar({ agora: TARDE_1400, estado: { falhas: 1 }, config: { soEnvia: true }, alvo: null, ref: null, socket });
+  assert.equal(r.curar, true);
+  assert.match(r.textoCura, /sonda de grupo voltar a responder/);
 });
 
 test('11. R1: lote vazio alarma e não cura', () => {
