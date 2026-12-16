@@ -1,7 +1,7 @@
 {
   "name": "evolution-blindado",
   "version": "1.0.0",
-  "description": "MCP da Evolution API, skills de envio e leitura econômicas e guia anti-queda.",
+  "description": "Servidor MCP da Evolution API, skills que enviam e leem mensagens gastando poucos tokens e um guia contra quedas.",
   "author": { "name": "femaroia", "url": "https://femaroia.com" },
   "homepage": "https://github.com/femaro94/evolution-blindado",
   "repository": "https://github.com/femaro94/evolution-blindado",

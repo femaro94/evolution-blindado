@@ -2,6 +2,6 @@
   "name": "femaroia",
   "owner": { "name": "femaroia", "url": "https://femaroia.com" },
   "plugins": [
-    { "name": "evolution-blindado", "source": "./", "description": "WhatsApp pela Evolution API no Claude Code e no Codex, com vigia que reinicia o container quando a sessão morre calada." }
+    { "name": "evolution-blindado", "source": "./", "description": "WhatsApp pela Evolution API no Claude Code e no Codex, com vigia que avisa quando a sessão morre calada e reinicia o container quando há prova (instância de referência ou sonda de grupo configurada)." }
   ]
 }
