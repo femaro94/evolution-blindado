@@ -1,5 +1,8 @@
 # CI do evolution-blindado: testes dos 3 módulos de código e varredura de segredo e dado pessoal.
 # Não usa nenhum segredo do repositório.
+# PR entra no main só por git merge --ff-only local e push normal, nunca por gh pr merge nem por
+# botão do GitHub que cria commit (merge, squash, rebase, Update branch): esse commit leva o nome
+# e o e-mail da conta, e o portão o recusa.
 name: ci
 
 on:
