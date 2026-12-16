@@ -10,7 +10,7 @@ A sessão do WhatsApp na Evolution API pode continuar dizendo `open` com o socke
 
 Numa instância de produção, durante um apagão de 15 horas, o monitor antigo rodou cerca de 300 vezes e marcou sucesso em todas.
 
-O evolution-blindado olha a idade da última mensagem recebida. Quando confirma a queda, ele guarda o log, reinicia o container (a caixa do Docker onde a Evolution roda) e avisa por um canal que não depende da instância vigiada.
+O evolution-blindado olha a idade da última mensagem recebida. Silêncio além do piso (o limite de silêncio tolerado), sozinho, gera alarme; quando um sinal a mais confirma a queda (como a sonda de grupo, uma instância de referência ou um lote só de mensagens enviadas), ele guarda o log, reinicia o container (a caixa do Docker onde a Evolution roda) e avisa por um canal que não depende da instância vigiada.
 
 <p align="center">
   <img src="assets/queda-silenciosa.gif" alt="Animação: um tubo transparente leva balões de conversa através de um pote com uma luz acesa até uma tigela; de repente os balões param todos no mesmo instante, a luz do pote continua acesa e a cena escurece aos poucos." width="720">
@@ -22,7 +22,7 @@ O evolution-blindado olha a idade da última mensagem recebida. Quando confirma 
 
 ## In English
 
-Evolution API can keep reporting `open` while the socket is dead, or keep sending while it has stopped receiving. On one production instance, during a 15-hour outage, the old monitor ran about 300 times and reported success every time. evolution-blindado gives Claude Code and Codex an MCP server with 127 Evolution API tools and 4 WhatsApp skills. It also ships a watchdog that checks the age of the last received message. When it confirms an outage, it saves the logs, restarts the container and alerts you through a channel that does not depend on the watched instance. Independent project, not affiliated with Evolution API or the Evolution Foundation. MIT license for this repository's code; bundled dependencies keep their own licenses. Docs in Brazilian Portuguese.
+Evolution API can keep reporting `open` while the socket is dead, or keep sending while it has stopped receiving. On one production instance, during a 15-hour outage, the old monitor ran about 300 times and reported success every time. evolution-blindado gives Claude Code and Codex an MCP server with 127 Evolution API tools and 4 WhatsApp skills. It also ships a watchdog that checks the age of the last received message. Silence past the threshold, on its own, only raises an alarm; when an extra signal confirms the outage (such as the group probe, a reference instance or a batch of only sent messages), it saves the log, restarts the container and alerts you through a channel that does not depend on the watched instance. Independent project, not affiliated with Evolution API or the Evolution Foundation. MIT license for this repository's code; bundled dependencies keep their own licenses. Docs in Brazilian Portuguese.
 
 ## A queda silenciosa
 
@@ -64,9 +64,15 @@ Nas quedas medidas apareceram dois modos principais (um terceiro, o Bad MAC, tev
 | Servidor MCP (o padrão que liga ferramentas externas a agentes como o Claude Code e o Codex) | quem quer mandar e ler WhatsApp pelo agente | 127 ferramentas (tools) da Evolution API no Claude Code e no Codex. As 15 ações destrutivas (apagar, desconectar, reiniciar, bloquear, revogar convite, sair de grupo, remover participante) foram feitas para pedir confirmação antes. No teste com `delete_message`, os dois agentes exigiram aprovação. |
 | 4 skills (instruções prontas que ensinam o agente a fazer uma tarefa, como mandar um PDF) | idem | `whatsapp-enviar-texto`, `whatsapp-enviar-pdf`, `whatsapp-enviar-audio` e `whatsapp-ler-conversas`, com motores em PowerShell 7. O arquivo é lido dentro do script: a mídia não passa pelo contexto do modelo. |
 | Vigia antiqueda | quem opera a Evolution API no servidor | roda no servidor, não na máquina do agente. Percebe a queda, guarda o log, reinicia o container e avisa. |
-| Guia antiqueda | quem opera e quem quer entender | modos de falha, reinício manual, endurecimento e limites, em [docs/guia-anti-queda.md](docs/guia-anti-queda.md) |
+| Guia antiqueda | quem opera e quem quer entender | modos de falha, reinício manual, endurecimento (ajustes para cair menos e expor menos) e limites, em [docs/guia-anti-queda.md](docs/guia-anti-queda.md) |
 
 A credencial entra por variável de ambiente; os motores das skills também aceitam `~/.config/evolution-blindado/.env`. Nenhuma chave fica gravada nos arquivos do plugin.
+
+<p align="center">
+  <img src="assets/auto-cura.gif" alt="Animação: um pequeno farol vira o feixe, que fica âmbar, para o tubo e o pote; uma caixinha de cobre se abre e se fecha, e o pote se acende por dentro. Os balões de conversa perto da tigela se desfazem em faíscas e balões novos entram pelo tubo, vindos da esquerda. Um avião de papel sobe por um fio próprio, separado do tubo, e o feixe volta a ficar claro." width="640">
+  <br>
+  <em>A autocura: o vigia percebe a queda, reinicia o container e mensagens novas voltam a chegar.</em>
+</p>
 
 ### Como o vigia trabalha
 
@@ -108,7 +114,7 @@ As regras da tabela abaixo vêm de incidentes medidos. Nem todas as regras do vi
 | reiniciar o container, não a instância | a API falhou 4 de 4; o container curou em 6 s a cerca de 1 min |
 | curar, não só alarmar | detectou em cerca de 6 min, avisou 8 vezes e ficou 15 h fora |
 
-**Teste.** Neste README, "origem" é a instalação de produção onde as quedas foram medidas. Fora dela, no projeto de onde este pacote saiu, um teste roda o código real do vigia que rodou em produção, com o relógio congelado. Ele enfrenta 10 cenários, a maioria reconstruída de incidentes medidos. O de texto com "Connection Closed" é preventivo, e o de operação normal é controle. A v4.1 passa nos 10; a versão anterior falha em 7. Os 3 cenários restantes também passam na versão anterior: são guarda contra regressão, não prova das correções.
+**Teste.** Neste README, "origem" é a instalação de produção onde as quedas foram medidas. Fora dela, no projeto de onde este pacote saiu, um teste roda o código real do vigia que rodou em produção, com o relógio congelado. Ele enfrenta 10 cenários, a maioria reconstruída de incidentes medidos. O de texto com "Connection Closed" é preventivo, e o de operação normal é o controle: nele o vigia não deve alarmar nem curar. A v4.1 passa nos 10; a versão anterior falha em 7. Os 3 cenários restantes também passam na versão anterior: servem para pegar uma mudança que volte a quebrar o que já funcionava (regressão), não para provar as correções.
 
 Neste repositório, os 10 cenários estão reescritos com dados fictícios em `vigia/test/nucleo.test.mjs`. Ao lado deles há casos novos para os freios e para três regras que não existiam na v4.1: lote vazio, erro HTTP 401, 403 ou 404 e `soEnvia`. Para rodar, sem rede real:
 
@@ -262,7 +268,7 @@ O que editar:
 - `/etc/evolution-vigia.env`: `EVOLUTION_BASE_URL` e `EVOLUTION_API_KEY` da Evolution vigiada. Se um aviso for por WhatsApp, a chave dele vai numa variável deste arquivo, e o **nome** dessa variável vai em `apiKeyEnv`.
 - `/etc/evolution-vigia.json`: `alvo` (a instância vigiada), `reinicio` e `avisos`. Os pisos do exemplo foram calibrados numa instância; com pouco tráfego, recalibre (o guia ensina).
 
-**Teste o aviso antes de confiar nele.** Foi o aviso que falhou calado da outra vez: 0 de 10 avisos de cura chegaram e ninguém sabia. O `--testar-aviso` manda uma mensagem de teste por todos os canais e só sai com 0 se todos responderem com sucesso (código HTTP 2xx). Ligue o timer só depois disso. O `--simular` roda um ciclo sem reiniciar e sem avisar, e mostra a decisão.
+**Teste o aviso antes de confiar nele.** Foi o aviso que falhou calado da outra vez: 0 de 10 avisos de cura chegaram e ninguém sabia. O `--testar-aviso` manda uma mensagem de teste por todos os canais e só sai com 0 se todos responderem com sucesso (código HTTP 2xx). Ligue o timer (o agendamento do systemd que roda o vigia a cada 3 minutos) só depois disso. O `--simular` roda um ciclo sem reiniciar e sem avisar, e mostra a decisão.
 
 Como o vigia reinicia, conforme `reinicio.modo`:
 
@@ -283,12 +289,12 @@ Operação:
   ```
 
   O cron não lê o `/etc/evolution-vigia.env`. Sem `EVOLUTION_BASE_URL` e `EVOLUTION_API_KEY` no ambiente, o vigia sai com erro; carregue as variáveis antes do `node`.
-- **Um vigia por container** (a instância alvo e, se quiser, uma de referência no mesmo container). Mais containers pedem outra unidade com outra configuração.
+- **Um vigia por container** (a instância alvo e, se quiser, uma de referência no mesmo container). Mais containers pedem outras unidades do systemd (arquivos como o `evolution-vigia.service` e o `evolution-vigia.timer`, que dizem como e quando rodar o vigia), com outra configuração.
 - **Fuso:** o vigia usa `fusoHoras` (padrão -3). Os motores das skills ficam fixos em UTC-3.
 - **Vigia do vigia:** `"heartbeat": { "url": "..." }` faz uma chamada ao fim de cada ciclo completo. Foi desenhado e **não foi testado em produção**.
 - **Retrato na hora:** `--capturar` mostra a idade da última mensagem recebida, o piso e a sonda, e grava o log; `--capturar --rapido` só mostra.
-- A unidade chama `/usr/bin/node` e espera o clone em `/opt/evolution-blindado`. Se for outro lugar, ajuste o `ExecStart`.
-- Cada ciclo escreve na saída padrão 1 linha de resumo, sem telefone e sem chave, que vai para o journal (o log do systemd). Alertas, captura e falhas de aviso saem em linhas extras na saída de erro; sem canal de aviso, o texto do alarme também sai lá.
+- O `evolution-vigia.service` chama `/usr/bin/node` e espera o clone em `/opt/evolution-blindado`. Se for outro lugar, ajuste a linha `ExecStart` (o comando que ele roda).
+- Cada ciclo escreve 1 linha de resumo na saída padrão (o texto normal do programa), sem telefone e sem chave, que vai para o journal (o log do systemd). Alertas, captura e falhas de aviso saem em linhas extras na saída de erro (a saída que o programa reserva para erros); sem canal de aviso, o texto do alarme também sai lá.
 
 ## Ferramentas e proteções
 
@@ -307,7 +313,7 @@ Operação:
 Proteções:
 
 - **Confirmação antes das 15 ações destrutivas.** No Claude Code, um hook do plugin (um gatilho que roda antes da ação) pede aprovação. No Codex, o servidor vem com aprovação `prompt` em todas as ferramentas. Numa instalação de teste, contra uma Evolution falsa, os dois agentes barraram o `delete_message` por falta de aprovação, e nenhuma requisição destrutiva chegou ao servidor. No Claude Code, isso valeu no modo de permissão padrão, mesmo com a ferramenta liberada na linha de comando (`--allowedTools`).
-- **Validação** de toda entrada contra o esquema da ferramenta, com conversão de tipos para quem chama a ferramenta a partir de um modelo de linguagem.
+- **Validação** de toda entrada contra o formato que a ferramenta aceita. Número ou verdadeiro/falso que chega como texto ("50", "true"), como os modelos de linguagem costumam mandar, é convertido e validado.
 - **Mascaramento de segredos:** campos como `apiKey`, `token`, `password` e `secret` voltam mascarados (`***` mais os 4 últimos caracteres). O valor desses campos não volta inteiro para a conversa; segredo em campo com outro nome não é mascarado.
 - **Tempo limite de 30 s** por requisição e mensagens de erro legíveis.
 - **Guarda do `raw_request`:** bloqueia caminhos destrutivos conhecidos, mesmo codificados na URL, e a remoção ou o rebaixamento de participante. Não é lista de permissão: outros endereços de escrita da API continuam acessíveis.
@@ -319,7 +325,7 @@ O [guia antiqueda](docs/guia-anti-queda.md) tem o que não coube aqui:
 - modos de falha;
 - reinício manual nos três modos;
 - o caso Bad MAC;
-- endurecimento da instalação (imagem fixada, `LOG_LEVEL`, salvamento no banco, índices, swap, erro 413, firewall, rotação de log);
+- endurecimento da instalação, isto é, ajustes para ela cair menos e expor menos (imagem fixada, `LOG_LEVEL`, salvamento no banco, índices, swap, erro 413, firewall, rotação de log);
 - receita de coleta de log;
 - como calibrar o piso na mão;
 - armadilhas do n8n;
@@ -330,7 +336,7 @@ O [guia antiqueda](docs/guia-anti-queda.md) tem o que não coube aqui:
 Ficar no ar 100% do tempo não existe com uma biblioteca não oficial do WhatsApp. O vigia encurta a queda; ele não devolve o que se perdeu nela.
 
 - **Não detecta o modo 463**, em que a mensagem é enviada com sucesso e nunca é entregue. Esse modo foi relatado em issue pública e não foi medido na origem.
-- **Bad MAC** (a instância fica `open` e envia, mas descarta o que recebe; o log mostra `Session error: Bad MAC`): o restart do container não curou; foram precisos logout e a leitura de um QR code novo (1 caso medido).
+- **Bad MAC** (a instância fica `open` e envia, mas descarta o que recebe; o log mostra `Session error: Bad MAC`). O restart do container não curou. Foram precisos logout e a leitura de um QR code novo (1 caso medido).
 - **O restart derruba todas as instâncias do container.** Curar uma já derrubou a sessão sadia de outra. Instância crítica merece um container só para ela.
 - **Aviso pelo WhatsApp no mesmo servidor não cobre a morte do container inteiro.** Use um webhook ou uma instância em outro servidor.
 - **Nenhum dos três modos de reinício do vigia rodou em produção.** Na origem, o restart automático foi pedido à API do painel sobre Swarm, não por comando do Docker. Os argumentos dos três modos são provados nos testes.
@@ -358,7 +364,7 @@ Ficar no ar 100% do tempo não existe com uma biblioteca não oficial do WhatsAp
 
 - **Nunca cole log em chat, issue ou repositório, nem anexe a pasta `incidentes/` numa issue pública.** Log pode ter conversa pessoal e, com `LOG_LEVEL` detalhado, a chave de acesso geral da Evolution (a apikey global) em texto claro. A máscara do vigia reduz o dano; ela não garante que texto de conversa suma.
 - **O vigia precisa de acesso ao Docker, o que equivale a controlar o servidor.** Rode como serviço do sistema e nunca exponha o socket do Docker.
-- Os arquivos do vigia em `/etc` são criados com permissão 600 (`install -m 600`), e o estado e os logs de incidente são gravados com 0600.
+- O `/etc/evolution-vigia.env` e o `/etc/evolution-vigia.json` são criados com permissão 600 (`install -m 600`: só o dono do arquivo lê e grava), e o estado e os logs de incidente também são gravados assim (0600).
 - No Linux e no macOS, deixe a agenda e o `.env` das skills com permissão restrita (rode para os arquivos que existirem):
 
   ```
