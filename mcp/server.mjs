@@ -251,7 +251,7 @@ const tools = [
 
   { name: "find_messages", group: "chat",
     description: "Busca mensagens de um chat. Só leitura.",
-    inputSchema: S({ instance: inst, remoteJid: str("JID do chat, ex.: 5500900000000@s.whatsapp.net"), limit: num("Ignorado pela Evolution 2.3.7 (a página volta com 50; o tamanho vem de offset)") }, ["instance", "remoteJid"]),
+    inputSchema: S({ instance: inst, remoteJid: str("JID do chat, ex.: 5500900000000@s.whatsapp.net"), limit: num("Ignorado pela Evolution 2.3.7: a página volta com até 50 mensagens (quem define o tamanho é o campo offset da API, que esta tool não envia).") }, ["instance", "remoteJid"]),
     handler: ({ instance, remoteJid, limit }) => ev("POST", `/chat/findMessages/${encodeURIComponent(instance)}`, { body: { where: { key: { remoteJid } }, limit } }) },
 
   { name: "find_chats", group: "chat",
@@ -592,7 +592,7 @@ const tools = [
 
   // ───────────────────────── CURINGA ─────────────────────────
   { name: "raw_request", group: "avancado",
-    description: "AVANÇADO: chama endpoints da Evolution API não cobertos pelas outras tools. GUARDA: bloqueia ações destrutivas conhecidas (caminhos com delete/logout/leave/revoke/block/offer, mesmo codificados na URL, e updateParticipant com action=remove ou demote no corpo) para forçar o uso das tools dedicadas, que o plugin marca para pedir confirmação (sem o plugin não há esse freio). NÃO é lista de permissão (allowlist): outros endpoints de escrita continuam acessíveis; confirme antes de operações com efeito externo.",
+    description: "AVANÇADO: chama endpoints da Evolution API não cobertos pelas outras tools. GUARDA: bloqueia ações destrutivas conhecidas: caminhos com delete/logout/leave/revoke/block/offer, mesmo codificados na URL, e updateParticipant com action=remove ou demote no corpo. Assim força o uso das tools dedicadas, que o plugin marca para pedir confirmação. No Claude Code, a send_fake_call (do caminho offer) fica fora dessa marca. Sem o plugin, esse freio não existe. NÃO é lista de permissão (allowlist): outros endpoints de escrita continuam acessíveis; confirme antes de operações com efeito externo.",
     inputSchema: S({
       method: { type: "string", enum: ["GET", "POST", "PUT", "PATCH"] },
       path: str("Caminho iniciando com /, ex.: /message/sendList/minha_instancia"),
@@ -617,7 +617,7 @@ const tools = [
       // leaveGroup, deleteMessageForEveryone e call/offer (chamada falsa). Nenhum
       // endpoint de LEITURA da Evolution contem essas substrings -> sem falso-positivo.
       if (/(delete|logout|leave|revoke|block|offer)/i.test(low)) {
-        throw new Error("raw_request bloqueado: ação destrutiva ou externa no caminho (delete/logout/leave/revoke/block/offer). Use a tool dedicada (com o plugin, ela pede confirmação) ou avise antes.");
+        throw new Error("raw_request bloqueado: ação destrutiva ou externa no caminho (delete/logout/leave/revoke/block/offer). Use a tool dedicada (com o plugin, as destrutivas pedem confirmação; no Claude Code a send_fake_call não) ou avise antes.");
       }
       // Destrutividade carregada no BODY (nao no path): expulsar/rebaixar membro de
       // grupo. A denylist de path e cega para isso, entao inspeciona o body tambem.
