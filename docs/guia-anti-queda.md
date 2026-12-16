@@ -1,4 +1,4 @@
-# Guia anti-queda da Evolution API
+# Guia antiqueda da Evolution API
 
 Para quem roda a Evolution API em Docker e não é especialista. Este guia explica por que a sessão
 do WhatsApp cai sem ninguém perceber e o que cura cada tipo de queda. Também mostra como reiniciar
@@ -21,8 +21,8 @@ Este guia serve para quando o vigia desiste (ele para depois de 3 reinícios sem
 pessoa) ou só alarma, e para quem não usa o vigia.
 
 A versão 4.1 da regra de decisão rodou em produção de 02/09/2026 a 12/09/2026, reiniciando pelo
-painel. Ela rodava dentro do n8n (uma ferramenta de automação que roda fluxos, chamados
-workflows). O Evolution estava na 2.3.7, com o Baileys (a biblioteca do WhatsApp que ele usa por
+painel de hospedagem (o site que administra os containers do servidor). Ela rodava dentro do n8n
+(uma ferramenta de automação que roda fluxos, chamados workflows). O Evolution estava na 2.3.7, com o Baileys (a biblioteca do WhatsApp que ele usa por
 dentro) trocado pela versão de teste 7.0.0-rc14 (seção 12).
 
 O núcleo deste repositório (`vigia/nucleo.mjs`, a parte que decide se reinicia) saiu dela. Não
@@ -35,8 +35,9 @@ rodaram em produção:
   - a opção `soEnvia`, para instância que só envia e não tem mensagem recebida para medir.
 
 Fato que depende de data traz a data. Os números medidos vêm de uma instalação de produção; valem
-para ela e servem de ponto de partida para a sua. Os da seção 11 vêm das issues (relatos de
-problema no GitHub) e dos avisos públicos citados ali.
+para ela e servem de ponto de partida para a sua. Os da seção 11 vêm de fontes públicas
+consultadas em 15/12/2026. São as versões publicadas no GitHub com a lista de dependências de cada
+uma (o package.json), o registro npm, as issues (relatos de problema) e os avisos de segurança.
 
 **Sumário**
 
@@ -62,13 +63,14 @@ problema no GitHub) e dos avisos públicos citados ali.
 - Durante o apagão de 15 horas, o monitor antigo rodou cerca de 300 vezes e marcou sucesso em todas.
 - Num apagão, 478 conversas congelaram no mesmo segundo e nenhum evento chegou à automação por 15
   horas.
-- Trocar de VPS não resolve: nenhum modo de falha medido teve relação com CPU, RAM, rede ou
-  hospedagem.
+- Trocar de VPS (o servidor virtual alugado onde o Docker roda) não resolve: nenhum modo de falha
+  medido teve relação com CPU, RAM, rede ou hospedagem.
 - Ficar no ar 100% do tempo não é possível com biblioteca não oficial do WhatsApp. Vigiar e curar
   sozinho é parte permanente da operação, não remendo.
 - Atualizar para a 2.3.8 ajuda, mas não basta: há zumbi relatado nela (seção 11).
 
-"Zumbi" aqui é a sessão que segue com status `open` e para de receber mensagens.
+"Zumbi" aqui é a sessão que segue com status `open` (o Evolution diz que ela está conectada) e para
+de receber mensagens.
 
 ## 2. Por que as sondas mentem
 
@@ -78,7 +80,7 @@ ela quebra quando a coisa quebra.
 | Sonda comum | Por que mente |
 |---|---|
 | `connectionState` | Continua `open` com o socket (a conexão aberta entre o Evolution e o WhatsApp) morto. Ela lê uma variável em memória escrita só no evento `connection.update`, que não dispara no zumbi. Não é bug, é construção. |
-| `whatsappNumbers` | Responde 200 durante o apagão, porque é servida do banco local e não toca o socket. |
+| `whatsappNumbers` | Responde 200 (o código de "deu certo") durante o apagão, porque é servida do banco local e não toca o socket. |
 | `group/participants` | Pega a morte total (404 "Connection Closed"), mas devolve 200 com a lista completa no zumbi parcial. |
 | Workflow ativo com execução em sucesso | Não prova nada: ficou verde com metade do grafo (os nós do workflow e as ligações entre eles) desconectada. |
 | Mensagem enviada | Não é sinal de vida: a falha comum é "envia OK, para de receber". Contar as enviadas fez um aviso dizer 6 minutos fora quando eram 34. |
@@ -90,8 +92,8 @@ relógio.
 Cuidados com o frescor:
 
 - Meça se a hora da última mensagem recebida avançou desde a checagem anterior, e não só há quanto
-  tempo ela chegou. Sem reentrega, o último evento fica velho até chegar mensagem nova, e uma
-  instância já curada parece surda. Isso causou um reinício desnecessário logo depois de uma cura
+  tempo ela chegou. Se o WhatsApp não reenviar as mensagens paradas durante a queda (a reentrega),
+  o último evento fica velho até chegar mensagem nova, e uma instância já curada parece surda. Isso causou um reinício desnecessário logo depois de uma cura
   manual.
 - Na 2.3.7, `findMessages` ignora o filtro `{"key":{"fromMe":false}}`: o `false` vira "sem filtro" e
   só o `true` funciona. Peça um lote (o vigia pede 50) e separe as recebidas no seu código.
@@ -112,12 +114,13 @@ Não use como sonda:
 | Zumbi por instância | uma instância surda, outra no mesmo container recebendo | reiniciar o container (derruba a sadia junto) | `/instance/restart`, `/instance/connect` |
 | Morte total | `group/participants` e envio devolvem "Connection Closed"; `connectionState` = `open` | reiniciar o container (cerca de 20 s, sem QR) | `/instance/restart`, `/instance/connect` |
 | 463 | recebe normal; o envio volta `success:true` com status PENDING e nunca entrega | não documentado | não documentado |
-| Bad MAC | `open`, envia normal, descarta o que recebe (`Session error: Bad MAC` no log) | logout e QR novo, conferindo webhook e configurações antes e depois (seção 5) | reiniciar o container |
-| Vínculo com grupo | 403 ou 404 forbidden só naquele grupo (a instância saiu ou foi removida) | recolocar a instância no grupo (uma pessoa) | reiniciar |
+| Bad MAC | `open`, envia normal, descarta o que recebe (`Session error: Bad MAC` no log) | logout e QR novo, conferindo o webhook (o endereço para onde o Evolution manda cada evento) e as configurações antes e depois (seção 5) | reiniciar o container |
+| Vínculo com grupo | 403 ou 404 forbidden só naquele grupo (a instância saiu ou foi removida) | recolocar a instância no grupo (só uma pessoa faz; o vigia não) | reiniciar |
 | Rede de quem vigia | `EAI_AGAIN`, `ETIMEDOUT` e afins do lado do monitor | consertar a rede do lado do monitor | reiniciar (derruba tudo à toa) |
-| Grafo do n8n cortado | workflow ativo e em sucesso com metade do grafo solta | religar a ligação no n8n (uma pessoa) | reiniciar o Evolution |
+| Grafo do n8n cortado | workflow ativo e em sucesso com metade do grafo solta | religar a ligação no n8n (só uma pessoa faz; o vigia não) | reiniciar o Evolution |
 
-- Reiniciar o container curou as quedas medidas em 6 s a cerca de 1 min, sem pedir QR.
+- Reiniciar o container curou as quedas medidas de zumbi e de morte total em 6 s a cerca de 1 min,
+  sem pedir QR. No caso de Bad MAC, não curou (seção 5).
 - A issue pública [#2257](https://github.com/evolution-foundation/evolution-api/issues/2257) (o
   relato de problema aberto no GitHub do projeto) tem o mesmo sintoma. Nela, a única cura relatada
   por várias pessoas também é reiniciar o container; ninguém explica o mecanismo. Em 15/12/2026
@@ -125,8 +128,9 @@ Não use como sonda:
 - O zumbi pode ser de uma instância só: uma ficou surda enquanto outra, no mesmo container, recebia
   centenas de mensagens por minuto.
 - Reiniciar o container derruba todas as instâncias dele: curar uma derrubou a sessão sadia da outra.
-- Falha de rede do lado de quem vigia (DNS `EAI_AGAIN`) já reiniciou um container saudável que
-  recebia 40 a 61 mensagens a cada 5 min. Erro de rede do monitor alarma se insistir, mas nunca deve
+- Uma falha de rede do lado de quem vigia já reiniciou um container saudável, que recebia 40 a 61
+  mensagens a cada 5 min. Era o `EAI_AGAIN`, quando o monitor não consegue achar o endereço do
+  servidor pelo nome. Erro de rede do monitor alarma se insistir, mas nunca deve
   virar reinício.
 - `ECONNREFUSED` e respostas com o texto "Bad Gateway" ou "Service Unavailable" o vigia também trata
   como rede: alarma e não reinicia. Mas podem ser o Evolution fora do ar, e aí consertar a rede do
@@ -143,8 +147,8 @@ Não use como sonda:
 
 ### 4.2 Os 3 modos
 
-Swarm é o modo do Docker que roda serviços (`docker service`); se você usa um painel, confira com
-`docker service ls`.
+Swarm é o modo do Docker que roda serviços (`docker service`); se você usa um painel de hospedagem,
+confira com `docker service ls`.
 
 | Como o Evolution roda | Guardar o log antes | Reiniciar |
 |---|---|---|
@@ -176,8 +180,8 @@ Swarm. `docker restart` e `docker compose restart` não rodaram lá.
 
 ### 4.3 Nunca
 
-- **Nunca** `docker rm`, `docker compose down`, `--force-recreate` nem apagar volume. A sessão do
-  WhatsApp mora no banco do Evolution: o reinício a reconstrói a partir dele, e perder o banco
+- **Nunca** rode `docker rm`, `docker compose down` nem `--force-recreate`, e nunca apague volume.
+  A sessão do WhatsApp mora no banco do Evolution: o reinício a reconstrói a partir dele, e perder o banco
   significa ler o QR de novo. Faça backup diário do banco fora do servidor.
 - **Não use `/instance/restart` como cura.** Reiniciar só a instância pela API
   (`POST /instance/restart`) falhou nas 4 vezes testadas, e `GET /instance/connect` devolve `open` e não
@@ -191,7 +195,7 @@ Swarm. `docker restart` e `docker compose restart` não rodaram lá.
 
 1. **Prove que voltou.** A cura só está provada quando a hora da última mensagem recebida avança.
    Silêncio não é recuperação, e `open` também não.
-2. **Confira o webhook** (o endereço para onde o Evolution manda cada evento) com `/webhook/find`:
+2. **Confira o webhook** com `/webhook/find`:
    URL, eventos e a opção `base64` (que manda a mídia junto, convertida em texto). Desconectar e
    reconectar a instância manteve tudo isso, mas sem `base64` a transcrição de áudio morre calada.
 3. **Não conte com reentrega.** Numa queda o Evolution reentregou o atraso, nas seguintes não. Numa
@@ -211,7 +215,7 @@ curaram, preservando webhook e configurações.
 
 ## 6. Apikey errada esvazia o Manager
 
-O Manager (o painel web do Evolution) mostra a lista de instâncias vazia quando a apikey (a chave
+O Manager (a tela web do próprio Evolution) mostra a lista de instâncias vazia quando a apikey (a chave
 de acesso à API) está errada, sem avisar "chave inválida". Antes de achar que as instâncias
 sumiram, confira a chave.
 
@@ -289,10 +293,11 @@ aplicado na origem nem foi testado.
 
 ### 7.7 Firewall na ordem segura
 
-Deixe painel e banco fora da internet, só com as portas 80 e 443 (as da web, HTTP e HTTPS) abertas.
-**Antes** de fechar a porta do painel, reaponte a auto-cura para o domínio ou para o nome interno do
-serviço na rede do Docker. Fechar primeiro quebra a auto-cura em silêncio. Primeiro o caminho
-novo, depois fechar o velho.
+Use o firewall (o filtro que decide quais portas do servidor aceitam conexão vinda da internet)
+para deixar o painel de hospedagem e o banco fora da internet. Só as portas 80 e 443 (as da web,
+HTTP e HTTPS) ficam abertas. **Antes** de fechar a porta do painel, reaponte a autocura para o
+domínio ou para o nome interno do serviço na rede do Docker. Fechar primeiro quebra a autocura em
+silêncio. Abra primeiro o caminho novo e só depois feche o velho.
 
 ### 7.8 Rotação do log
 
@@ -377,7 +382,7 @@ horário ativo e 150 min de madrugada. Para o piso, madrugada é quando a últim
 - de madrugada, o silêncio legítimo chegou a 105 min.
 
 Esses números valem para aquela instância. Outra instância precisa recalibrar: com pouco tráfego, o
-piso de 30 min vira metralhadora de falso positivo. Sem piso nenhum, a regra que comparava as
+piso de 30 min dispara alarme falso o tempo todo. Sem piso nenhum, a regra que comparava as
 instâncias reiniciou o container de madrugada com 8,5 min de silêncio, numa noite com silêncios
 naturais de 22 a 26 min. A madrugada precisa de piso próprio porque lá o silêncio legítimo chegou a
 105 min.
@@ -402,7 +407,7 @@ Método manual:
 
 ## 11. Ecossistema em 15/12/2026
 
-Fatos datados; confira antes de decidir.
+Os fatos desta seção valem para a data do título; confira antes de decidir.
 
 - **Versões.** A última estável é a 2.3.8, publicada em 23/11/2026. Não existe 2.4.0 final; a
   versão de teste mais recente é a 2.4.0-rc2, de 17/05/2026.
@@ -421,8 +426,8 @@ Fatos datados; confira antes de decidir.
   deles com entrada parada por cerca de 22 h.
 - **Segurança.** O CVE-2026-48063 (registro público de falha de segurança; crítico, publicado em
   20/05/2026) atinge o Baileys abaixo de 7.0.0-rc12, faixa da rc.9. Em 04/12/2026 o Baileys publicou
-  mais 6 avisos (3 altos, 2 médios e 1 baixo) para versões até 7.0.1; pela ordem das versões, a rc.9
-  está na faixa. Se o patch da 2.3.8 mitiga algum deles não foi verificado; pelo conteúdo, ele só
+  mais 6 avisos (3 altos, 2 médios e 1 baixo) para versões até 7.0.1, corrigidos na 7.0.2. Pela
+  ordem das versões, a rc.9 está na faixa. Se o patch da 2.3.8 mitiga algum deles não foi verificado; pelo conteúdo, ele só
   trata o `<status>`. Um dos avisos é queda provocada de fora por download de mídia e por mensagem
   de protocolo malformada (stanza). É mais um motivo para vigiar também o container fora do ar, não
   só o zumbi (seção 12).
@@ -432,11 +437,12 @@ Fatos datados; confira antes de decidir.
   ([#2677](https://github.com/WhiskeySockets/Baileys/issues/2677)) foi fechada em 14/08/2026 pelo bot
   de inatividade, não por correção. O conserto existe no Baileys 7.0.0, que nenhuma versão publicada
   do Evolution usa.
-- **Leia o histórico da issue.** Issue "fechada" nesse ecossistema muitas vezes é bot de inatividade.
+- **Leia o histórico da issue.** Nesse ecossistema, uma issue "fechada" muitas vezes foi fechada
+  pelo bot de inatividade, sem conserto.
 
 ## 12. Limites declarados
 
-- **Auto-cura depende da config.** Silêncio além do piso, sozinho, só alarma. O vigia reinicia
+- **Autocura depende da config.** Silêncio além do piso, sozinho, só alarma. O vigia reinicia
   sozinho em casos como estes:
   - a sonda de grupo recebe "Connection Closed" (exige `grupoJid`);
   - a instância de referência recebe e a vigiada não (exige `referencia`);
@@ -452,15 +458,16 @@ Fatos datados; confira antes de decidir.
 - **Modo 463:** não foi medido na instalação de origem, o que cura não está documentado, e o vigia
   não pega esse modo, porque ele só mede mensagem recebida.
 - **Grafo do n8n cortado:** o vigia também não pega.
-- **Bad MAC com o vigia:** com instância de referência, ou com o lote de até 50 mensagens todo de
-  enviadas [NÃO VERIFICADO na 2.3.8, ver acima], o vigia reinicia o container, que não cura. Ele
-  desiste depois de 3 tentativas e avisa uma pessoa. Sem referência, o silêncio só alarma. Isso é
+- **Bad MAC com o vigia:** o vigia reinicia o container, que não cura, em dois casos: com instância
+  de referência ou com o lote de até 50 mensagens todo de enviadas. Este segundo caso não foi
+  verificado na 2.3.8 (ver acima). Ele desiste depois de 3 tentativas e avisa uma pessoa. Sem referência, o silêncio só alarma. Isso é
   inferido do código, não medido.
 - **Overlay do Baileys, sem promessa de cura.** Trocar o Baileys da imagem por uma versão mais nova
   (3 linhas sobre a v2.3.7, `npm install baileys@7.0.0-rc14`) fechou o CVE-2026-48063. A instância
   subiu sem QR, com cerca de 14 s fora. Mas o rc14 **não** impediu o zumbi: a instância caiu 16 h
   depois da troca. Se fizer overlay, nunca use o rc10 (precisa de git na imagem) nem nada abaixo do
-  rc12 (CVE).
+  rc12 (CVE). Em 15/12/2026, o rc14, como toda versão até 7.0.1, segue na faixa dos 6 avisos de
+  04/12/2026 (3 altos), corrigidos na 7.0.2 (seção 11).
 - **Reiniciar derruba o container inteiro:** todas as instâncias dele caem junto.
 - **Aviso pelo WhatsApp no mesmo servidor não cobre a morte do container inteiro.** O aviso não pode
   sair pela instância que morre: numa cura real, ele tentou sair pelo Evolution recém-reiniciado e
