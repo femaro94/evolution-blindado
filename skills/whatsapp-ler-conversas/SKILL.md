@@ -1,6 +1,6 @@
 ---
 name: whatsapp-ler-conversas
-description: Lê conversas do WhatsApp pela Evolution API, por script e sem MCP, em texto compacto. Use quando quiserem saber o que foi dito no WhatsApp ou no zap, ou quando outra tarefa precisar do estado real de uma conversa. Exemplos: "o fulano respondeu?", "lê o zap do fulano", "tem mensagem nova de X", "quem me mandou mensagem hoje", "procura no zap do X onde falou de Y", "o que falaram no grupo X". Acha a pessoa certa pela agenda ou pelo nome do WhatsApp e pergunta o número quando houver dúvida. Só leitura; para enviar, use whatsapp-enviar-texto, whatsapp-enviar-pdf ou whatsapp-enviar-audio.
+description: 'Lê conversas do WhatsApp pela Evolution API, por script e sem MCP, em texto compacto. Use quando quiserem saber o que foi dito no WhatsApp ou no zap, ou quando outra tarefa precisar do estado real de uma conversa. Exemplos: "o fulano respondeu?", "lê o zap do fulano", "tem mensagem nova de X", "quem me mandou mensagem hoje", "procura no zap do X onde falou de Y", "o que falaram no grupo X". Acha a pessoa certa pela agenda ou pelo nome do WhatsApp e pergunta o número quando houver dúvida. Só leitura; para enviar, use whatsapp-enviar-texto, whatsapp-enviar-pdf ou whatsapp-enviar-audio.'
 ---
 
 # Ler conversas do WhatsApp (Evolution, sem MCP)

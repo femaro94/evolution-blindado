@@ -1,6 +1,6 @@
 ---
 name: whatsapp-enviar-texto
-description: Envia mensagem de texto pelo WhatsApp via Evolution API, por script e sem MCP. Use quando pedirem para mandar, enviar, avisar ou responder por texto no WhatsApp ou no zap (ex.: "manda no zap", "envia mensagem para o fulano", "avisa no WhatsApp").
+description: 'Envia mensagem de texto pelo WhatsApp via Evolution API, por script e sem MCP. Use quando pedirem para mandar, enviar, avisar ou responder por texto no WhatsApp ou no zap (ex.: "manda no zap", "envia mensagem para o fulano", "avisa no WhatsApp").'
 ---
 
 # Enviar texto no WhatsApp (Evolution, sem MCP)
