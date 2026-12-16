@@ -6,10 +6,13 @@ description: Envia mensagem de texto pelo WhatsApp via Evolution API, por script
 # Enviar texto no WhatsApp (Evolution, sem MCP)
 
 > É uma tarefa mecânica: um modelo mais leve dá conta.
-> Envie por este motor, não por uma tool de envio do MCP: o motor confirma que o número brasileiro
-> com DDD tem WhatsApp antes de enviar (JID, `-NoValidate` e número sem DDD ou estrangeiro vão sem
-> confirmação) e devolve uma linha só. JID é o identificador do contato ou do grupo no WhatsApp:
-> `...@s.whatsapp.net` para contato, `...@g.us` para grupo.
+> Envie por este motor, não por uma tool de envio do MCP: ele devolve uma linha só.
+> Antes de enviar, o motor confirma que o número brasileiro com DDD tem WhatsApp.
+> JID, `-NoValidate` e número com menos de 10 dígitos, ou com 12 ou mais sem o 55, vão sem essa
+> confirmação. JID é o identificador do contato ou do grupo no WhatsApp: `...@s.whatsapp.net` para
+> contato, `...@g.us` para grupo.
+> Número de 10 ou 11 dígitos é sempre tratado como brasileiro, mesmo se for estrangeiro (como todo
+> número de DDI 1): passe número estrangeiro sempre como JID.
 > Se `${CLAUDE_SKILL_DIR}` aparecer sem ser trocado por um caminho (Codex), use a pasta onde está este SKILL.md.
 
 Antes de enviar, leia `${CLAUDE_SKILL_DIR}/REFERENCIA.md`: credenciais, normalização do número,

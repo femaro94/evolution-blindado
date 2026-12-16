@@ -61,7 +61,7 @@ sem confirmação.
 | `HTTP 429` | O servidor pediu para parar. O motor **não insiste**: espere antes de tentar de novo e não envie em sequência. |
 | `sem resposta do envio ... NÃO reenviei` | Timeout num envio: a mensagem **pode ter chegado**. Confira no WhatsApp antes de mandar de novo. Servidor lento: aumente `-TimeoutSec`. |
 | `HTTP 413: arquivo grande demais` | O proxy recusou o tamanho e o motor não repete: siga "O erro 413" abaixo. |
-| `HTTP <código>` (outro 4xx) | O servidor recusou o pedido e o motor não repete: leia o detalhe que vem junto. |
+| `HTTP <código>` (outro erro 4xx: recusa do pedido do lado do servidor) | O motor não repete: leia o detalhe que vem junto. |
 | `falhou após 10 tentativas` | Erro de conexão ou erro 5xx (falha do lado do servidor) repetido (o motor tenta de novo sozinho só nesses casos): servidor fora do ar, tente depois. |
 
 ## O erro 413 (arquivo grande)
