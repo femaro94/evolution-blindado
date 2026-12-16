@@ -15,7 +15,6 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
 const NOREPLY = '@users.noreply.github.com';
-const MERGE_DO_GITHUB = 'noreply@github.com';
 
 // Árvore permitida do repositório. Arquivo fora dela é achado (checagem 9).
 const PERMITIDOS = new Set([
@@ -123,12 +122,13 @@ function nomeProibido(caminho) {
     || base.startsWith('denylist');
 }
 
-// Checagem 8. Exceção única: committer exatamente noreply@github.com com exatamente 2 pais
-// (merge feito pelo GitHub) dispensa só o e-mail de quem commitou.
-function checarCommit({ ae, ce, pais, msg }) {
+// Checagem 8, sem exceção: em todo commit, o e-mail do autor e o de quem commitou terminam em
+// @users.noreply.github.com e a mensagem não tem Co-Authored-By. PR entra por fast-forward local,
+// então nenhum commit legítimo é criado pelo GitHub.
+function checarCommit({ ae, ce, msg }) {
   const achados = [];
   if (!ae.endsWith(NOREPLY)) achados.push('e-mail do autor');
-  if (!ce.endsWith(NOREPLY) && !(ce === MERGE_DO_GITHUB && pais === 2)) achados.push('e-mail de quem commitou');
+  if (!ce.endsWith(NOREPLY)) achados.push('e-mail de quem commitou');
   if (/co-authored-by/i.test(msg)) achados.push('Co-Authored-By na mensagem');
   return achados;
 }
@@ -151,12 +151,11 @@ function arvore(regras) {
 
 function historico(regras) {
   const achados = [];
-  const log = git(['log', '--all', '--format=%H%x1f%an%x1f%ae%x1f%cn%x1f%ce%x1f%P%x1f%B%x1e']);
+  const log = git(['log', '--all', '--format=%H%x1f%an%x1f%ae%x1f%cn%x1f%ce%x1f%B%x1e']);
   for (const registro of log.split('\x1e')) {
     if (!registro.trim()) continue;
-    const [h, an, ae, cn, ce, p, msg] = registro.replace(/^\n/, '').split('\x1f');
-    const pais = p.split(' ').filter(Boolean).length;
-    for (const a of checarCommit({ ae, ce, pais, msg })) achados.push(`commit ${h.slice(0, 12)} checagem 8 (${a})`);
+    const [h, an, ae, cn, ce, msg] = registro.replace(/^\n/, '').split('\x1f');
+    for (const a of checarCommit({ ae, ce, msg })) achados.push(`commit ${h.slice(0, 12)} checagem 8 (${a})`);
     const meta = [an, ae, cn, ce, msg].join('\n');
     for (const r of regras) {
       if (r.re.test(meta)) achados.push(`commit ${h.slice(0, 12)} metadados lista privada (linha ${r.linha} da lista)`);
@@ -178,7 +177,7 @@ function historico(regras) {
 }
 
 function autoteste() {
-  const MERGE = MERGE_DO_GITHUB;
+  const MERGE = 'noreply@github.com';
   const OK = 'fulano' + NOREPLY;
   const ponto = (...p) => p.join('.');
   const casa = (n, s, regras = []) => verLinha(s, regras).some((a) => a.startsWith(`checagem ${n} `));
@@ -206,10 +205,10 @@ function autoteste() {
     ['8 positivo quem commitou fora do noreply', checarCommit({ ae: OK, ce: 'fulano@exemplo.com', pais: 1, msg: 'x' }).length === 1],
     ['8 positivo Co-Authored-By', checarCommit({ ae: OK, ce: OK, pais: 1, msg: 'x\n\nCo-Authored-By: fulano <fulano@exemplo.com>' }).length === 1],
     ['8 negativo commit comum', checarCommit({ ae: OK, ce: OK, pais: 1, msg: 'feat: x' }).length === 0],
-    ['8 negativo merge do GitHub, 2 pais, autor noreply', checarCommit({ ae: OK, ce: MERGE, pais: 2, msg: 'Merge pull request' }).length === 0],
-    ['8 positivo merge do GitHub com 1 pai', checarCommit({ ae: OK, ce: MERGE, pais: 1, msg: 'x' }).length === 1],
-    ['8 positivo merge do GitHub com 3 pais', checarCommit({ ae: OK, ce: MERGE, pais: 3, msg: 'x' }).length === 1],
-    ['8 positivo merge do GitHub, 2 pais, autor fora do noreply', checarCommit({ ae: 'fulano@exemplo.com', ce: MERGE, pais: 2, msg: 'x' }).length === 1],
+    // `pais` é ignorado de propósito: se alguém religar a exceção do merge feito pelo GitHub, estas falham.
+    ['8 positivo quem commitou noreply@github.com, 1 pai', checarCommit({ ae: OK, ce: MERGE, pais: 1, msg: 'x' }).length === 1],
+    ['8 positivo quem commitou noreply@github.com, 2 pais', checarCommit({ ae: OK, ce: MERGE, pais: 2, msg: 'Merge pull request' }).length === 1],
+    ['8 negativo merge local, 2 pais, autor e quem commitou noreply', checarCommit({ ae: OK, ce: OK, pais: 2, msg: 'Merge branch' }).length === 0],
     ['9 positivo', !PERMITIDOS.has('notas.txt')],
     ['9 negativo', PERMITIDOS.has('README.md') && PERMITIDOS.has('vigia/test/docker-falso.mjs')],
     ['lista privada sem caixa', verLinha('x' + 'FOO' + 'BAR' + 'x', lista).length === 1],
