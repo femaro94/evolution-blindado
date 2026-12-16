@@ -35,9 +35,9 @@ rodaram em produção:
   - a opção `soEnvia`, para instância que só envia e não tem mensagem recebida para medir.
 
 Fato que depende de data traz a data. Os números medidos vêm de uma instalação de produção; valem
-para ela e servem de ponto de partida para a sua. Os da seção 11 vêm de fontes públicas
-consultadas em 15/12/2026. São as versões publicadas no GitHub com a lista de dependências de cada
-uma (o package.json), o registro npm, as issues (relatos de problema) e os avisos de segurança.
+para ela e servem de ponto de partida para a sua. Os da seção 11 vêm de fontes públicas consultadas em 15/12/2026.
+São as versões publicadas no GitHub, com a lista de dependências de cada uma (o package.json), as issues (relatos de problema) e os avisos de segurança.
+Outras fontes são os PRs (pedidos de alteração de código) e o registro npm (o catálogo público de onde se instalam bibliotecas de JavaScript, como o Baileys).
 
 **Sumário**
 
