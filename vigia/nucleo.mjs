@@ -266,7 +266,7 @@ export function avaliar({ agora, config, estado, frescorAlvo, frescorReferencia,
         `Tentativa ${cura.tentativas + 1} de ${c.cura.max}.`,
         `Motivo: ${c.alvo} fora há ${duracao(e.desde ? (agora - e.desde) / MIN : 0)}.`,
         ultima,
-        'Se curar, o próximo aviso será um VOLTOU.',
+        'Se curar, o VOLTOU sai quando chegar a próxima mensagem recebida.',
       ].join('\n');
     }
   }
