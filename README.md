@@ -22,7 +22,7 @@ O evolution-blindado olha a idade da última mensagem recebida. Quando confirma 
 
 ## In English
 
-Evolution API can keep reporting `open` while the socket is dead, or keep sending while it has stopped receiving. On one production instance, during a 15-hour outage, the old monitor ran about 300 times and reported success every time. evolution-blindado gives Claude Code and Codex an MCP server with 127 Evolution API tools and 4 WhatsApp skills. It also ships a watchdog that checks the age of the last received message. When it confirms an outage, it saves the logs, restarts the container and alerts you through a channel that does not depend on the watched instance. Independent project, not affiliated with Evolution API or the Evolution Foundation. MIT license. Docs in Brazilian Portuguese.
+Evolution API can keep reporting `open` while the socket is dead, or keep sending while it has stopped receiving. On one production instance, during a 15-hour outage, the old monitor ran about 300 times and reported success every time. evolution-blindado gives Claude Code and Codex an MCP server with 127 Evolution API tools and 4 WhatsApp skills. It also ships a watchdog that checks the age of the last received message. When it confirms an outage, it saves the logs, restarts the container and alerts you through a channel that does not depend on the watched instance. Independent project, not affiliated with Evolution API or the Evolution Foundation. MIT license for this repository's code; bundled dependencies keep their own licenses. Docs in Brazilian Portuguese.
 
 ## A queda silenciosa
 
@@ -61,7 +61,7 @@ Nas quedas medidas apareceram dois modos principais (um terceiro, o Bad MAC, tev
 
 | Peça | Para quem | O que faz |
 |---|---|---|
-| Servidor MCP (o padrão que liga ferramentas externas a agentes como o Claude Code e o Codex) | quem quer mandar e ler WhatsApp pelo agente | 127 ferramentas (tools) da Evolution API no Claude Code e no Codex. As 15 ações destrutivas (apagar, desconectar, reiniciar, bloquear, revogar convite, sair de grupo, remover participante) foram feitas para pedir confirmação antes; isso ainda não foi conferido numa instalação real. |
+| Servidor MCP (o padrão que liga ferramentas externas a agentes como o Claude Code e o Codex) | quem quer mandar e ler WhatsApp pelo agente | 127 ferramentas (tools) da Evolution API no Claude Code e no Codex. As 15 ações destrutivas (apagar, desconectar, reiniciar, bloquear, revogar convite, sair de grupo, remover participante) foram feitas para pedir confirmação antes. No teste com `delete_message`, os dois agentes exigiram aprovação. |
 | 4 skills (instruções prontas que ensinam o agente a fazer uma tarefa, como mandar um PDF) | idem | `whatsapp-enviar-texto`, `whatsapp-enviar-pdf`, `whatsapp-enviar-audio` e `whatsapp-ler-conversas`, com motores em PowerShell 7. O arquivo é lido dentro do script: a mídia não passa pelo contexto do modelo. |
 | Vigia antiqueda | quem opera a Evolution API no servidor | roda no servidor, não na máquina do agente. Percebe a queda, guarda o log, reinicia o container e avisa. |
 | Guia antiqueda | quem opera e quem quer entender | modos de falha, reinício manual, endurecimento e limites, em [docs/guia-anti-queda.md](docs/guia-anti-queda.md) |
@@ -197,16 +197,18 @@ O `codex mcp list` mostra as variáveis mascaradas.
 
 ### Chamar as skills pelo nome
 
-No Codex, o agente também escolhe a skill sozinho quando o pedido casa com ela. Numa máquina com muitas skills, chame pelo nome (`$nome-da-skill`). Ainda não foi conferido se uma skill que ficou fora da lista inicial do Codex é achada assim.
+No Codex, o agente também escolhe a skill sozinho quando o pedido casa com ela. Numa máquina com muitas skills, chame pelo nome. Ainda não foi conferido se uma skill que ficou fora da lista inicial do Codex é achada assim.
 
-| Skill | O que faz | Codex |
-|---|---|---|
-| `whatsapp-enviar-texto` | envia texto | `$whatsapp-enviar-texto` |
-| `whatsapp-enviar-pdf` | envia PDF, documento, imagem ou vídeo | `$whatsapp-enviar-pdf` |
-| `whatsapp-enviar-audio` | envia áudio como mensagem de voz | `$whatsapp-enviar-audio` |
-| `whatsapp-ler-conversas` | lê conversas em texto compacto | `$whatsapp-ler-conversas` |
+Nos dois agentes, o nome leva o prefixo do plugin, `evolution-blindado:`. Sem o prefixo (`$whatsapp-ler-conversas`), a skill não carregou no Codex de uma máquina que já tinha outras skills com o mesmo nome. Numa máquina sem esse conflito, a forma sem prefixo não foi conferida.
 
-No terminal do Codex, `/skills` também lista as skills. No Claude Code, a forma exata de chamar uma skill de plugin pelo nome ainda não foi conferida.
+| Skill | O que faz | Claude Code | Codex |
+|---|---|---|---|
+| `whatsapp-enviar-texto` | envia texto | `/evolution-blindado:whatsapp-enviar-texto` | `$evolution-blindado:whatsapp-enviar-texto` |
+| `whatsapp-enviar-pdf` | envia PDF, documento, imagem ou vídeo | `/evolution-blindado:whatsapp-enviar-pdf` | `$evolution-blindado:whatsapp-enviar-pdf` |
+| `whatsapp-enviar-audio` | envia áudio como mensagem de voz | `/evolution-blindado:whatsapp-enviar-audio` | `$evolution-blindado:whatsapp-enviar-audio` |
+| `whatsapp-ler-conversas` | lê conversas em texto compacto | `/evolution-blindado:whatsapp-ler-conversas` | `$evolution-blindado:whatsapp-ler-conversas` |
+
+A chamada pelo nome foi conferida com `whatsapp-ler-conversas` nos dois agentes. As outras três aparecem com o mesmo prefixo na lista de skills de cada agente. No terminal do Codex, `/skills` também lista as skills.
 
 ### Plano B: sem plugin
 
@@ -304,7 +306,7 @@ Operação:
 
 Proteções:
 
-- **Confirmação antes das 15 ações destrutivas.** No Claude Code, um hook do plugin (um gatilho que roda antes da ação) foi feito para pedir aprovação; isso ainda não foi conferido numa instalação real. No Codex, o servidor vem com aprovação `prompt` em todas as ferramentas.
+- **Confirmação antes das 15 ações destrutivas.** No Claude Code, um hook do plugin (um gatilho que roda antes da ação) pede aprovação. No Codex, o servidor vem com aprovação `prompt` em todas as ferramentas. Numa instalação de teste, contra uma Evolution falsa, os dois agentes barraram o `delete_message` por falta de aprovação, e nenhuma requisição destrutiva chegou ao servidor. No Claude Code, isso valeu no modo de permissão padrão, mesmo com a ferramenta liberada na linha de comando (`--allowedTools`).
 - **Validação** de toda entrada contra o esquema da ferramenta, com conversão de tipos para quem chama a ferramenta a partir de um modelo de linguagem.
 - **Mascaramento de segredos:** campos como `apiKey`, `token`, `password` e `secret` voltam mascarados (`***` mais os 4 últimos caracteres). O valor desses campos não volta inteiro para a conversa; segredo em campo com outro nome não é mascarado.
 - **Tempo limite de 30 s** por requisição e mensagens de erro legíveis.
@@ -371,6 +373,6 @@ O objetivo é simples: da próxima vez que a API disser `open` e as mensagens pa
 
 **Afiliação.** O evolution-blindado funciona **com** a Evolution API. É um projeto independente, sem afiliação com a Evolution API nem com a Evolution Foundation.
 
-**Licença.** MIT, Copyright (c) 2026 femaroia. Veja o [LICENSE](LICENSE). As licenças das dependências empacotadas no MCP estão em `mcp/dist/LICENCAS-TERCEIROS.txt`.
+**Licença.** O código deste repositório é MIT, Copyright (c) 2026 femaroia. Veja o [LICENSE](LICENSE). As dependências empacotadas no MCP (`mcp/dist/server.mjs`) mantêm as licenças delas: MIT, BSD-3-Clause e ISC, com o texto de cada uma em `mcp/dist/LICENCAS-TERCEIROS.txt`.
 
 Feito por [femaroia](https://femaroia.com/).
