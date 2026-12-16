@@ -10,7 +10,7 @@ A sessão do WhatsApp na Evolution API pode continuar dizendo `open` com o socke
 
 Numa instância de produção, durante um apagão de 15 horas, o monitor antigo rodou cerca de 300 vezes e marcou sucesso em todas.
 
-O evolution-blindado olha a idade da última mensagem recebida. Silêncio além do piso (o limite de silêncio tolerado), sozinho, só gera alarme. Para curar, ele espera um sinal a mais que confirme a queda, como a sonda de grupo (uma consulta aos participantes de um grupo) responder "Connection Closed". Outros sinais são uma instância de referência (outra conexão no mesmo container) seguir recebendo ou um lote só de mensagens enviadas. O container é a caixa do Docker onde a Evolution roda. Confirmada a queda, ele guarda o log, reinicia o container e avisa por um canal que não depende da instância vigiada.
+O evolution-blindado olha a idade da última mensagem recebida. Silêncio além do piso (o limite de silêncio tolerado), sozinho, só gera alarme. Para curar, ele espera um sinal a mais que confirme a queda, como a sonda de grupo (uma consulta aos participantes de um grupo) responder "Connection Closed". Outros sinais são, por exemplo, uma instância de referência (outra conexão no mesmo container) seguir recebendo ou um lote só de mensagens enviadas. O container é a caixa do Docker onde a Evolution roda. Confirmada a queda, ele guarda o log, reinicia o container e avisa por um canal que não depende da instância vigiada.
 
 <p align="center">
   <img src="assets/queda-silenciosa.gif" alt="Animação: um tubo transparente leva balões de conversa através de um pote com uma luz acesa até uma tigela; de repente os balões param todos no mesmo instante, a luz do pote continua acesa e a cena escurece aos poucos." width="720">
