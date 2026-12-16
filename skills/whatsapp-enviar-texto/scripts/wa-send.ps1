@@ -32,12 +32,13 @@ param(
   [int]$TimeoutSec = 45,
   [switch]$DryRun,
   [switch]$NoValidate,
-  # Forca mediatype=document mesmo para video/imagem. Serve para quando o WhatsApp
-  # transcodifica e estraga o arquivo: clipe curto (<6 s) ele trata como GIF e o
-  # AUDIO SOME. Como documento nao ha transcodificacao: chega o arquivo original.
+  # Força mediatype=document mesmo para vídeo e imagem: o arquivo vai como anexo.
   [switch]$AsDocument
 )
 $ErrorActionPreference = 'Stop'
+# Saída em UTF-8 (igual ao wa-read.ps1): acento de mensagem e de nome de arquivo não sai quebrado.
+[Console]::OutputEncoding = [Text.Encoding]::UTF8
+$OutputEncoding = [Text.Encoding]::UTF8
 function Fail([string]$m) { Write-Output ("ERRO: " + $m); exit 1 }
 
 # --- modo: exatamente um tipo de conteudo ---
@@ -45,9 +46,9 @@ $modes = @()
 if ($Text) { $modes += 'text' }
 if ($File) { $modes += 'pdf' }
 if ($Audio) { $modes += 'audio' }
-if ($modes.Count -ne 1) { Fail "passe exatamente um conteudo: -Text OU -File OU -Audio" }
+if ($modes.Count -ne 1) { Fail "passe exatamente um conteúdo: -Text, -File ou -Audio" }
 $mode = $modes[0]
-if (-not $Instance) { Fail "instancia ausente: passe -Instance ou defina EVOLUTION_INSTANCE" }
+if (-not $Instance) { Fail "instância ausente: passe -Instance ou defina EVOLUTION_INSTANCE" }
 
 # --- credenciais: env vars -> ~/.config/evolution-blindado/.env ---
 # Caminho fixo de propósito: a pasta do plugin muda a cada versão, então nada fica ao lado do script.
@@ -77,7 +78,7 @@ function Test-NotSent($err) {
 }
 
 # --- POST JSON com UTF-8 explicito (preserva acentos) + retry ate MaxTries em erro transitorio ---
-# Transitorio (retenta): erro de conexao antes de enviar, 5xx. Permanente (falha na hora): 400/401/403/404/429.
+# Transitorio (retenta): erro de conexao antes de enviar, 5xx. Permanente (falha na hora): todo 4xx.
 # Envio (/message/*) nunca e refeito apos timeout: o servidor pode ter entregue e so a resposta atrasou.
 function Invoke-Evo([string]$path, [hashtable]$body) {
   $json = $body | ConvertTo-Json -Depth 8 -Compress
@@ -93,7 +94,7 @@ function Invoke-Evo([string]$path, [hashtable]$body) {
         -TimeoutSec $TimeoutSec -SkipHttpErrorCheck
     } catch {
       $lastErr = "rede/timeout: $($_.Exception.Message)"
-      if ($isSend -and -not (Test-NotSent $_)) { Fail "sem resposta do envio em $path ($lastErr). NAO reenviei para nao duplicar: confira no WhatsApp se chegou" }
+      if ($isSend -and -not (Test-NotSent $_)) { Fail "sem resposta do envio em $path ($lastErr). NÃO reenviei, para não duplicar: confira no WhatsApp se chegou" }
       $transient = $true
     }
     if (-not $transient) {
@@ -101,11 +102,13 @@ function Invoke-Evo([string]$path, [hashtable]$body) {
       if ($code -ge 200 -and $code -lt 300) { return ($r.Content | ConvertFrom-Json) }
       $det = ($r.Content); if ($det -and $det.Length -gt 300) { $det = $det.Substring(0, 300) }
       # permanentes: repetir daria o mesmo erro -> falha imediata com motivo
-      if ($code -eq 401 -or $code -eq 403) { Fail "auth recusada (HTTP $code): apikey invalida ou instancia errada" }
-      if ($code -eq 404) { Fail "HTTP 404: instancia '$Instance' nao existe? confira o nome" }
-      if ($code -eq 400) { Fail "HTTP 400: payload rejeitado: $det" }
-      if ($code -eq 429) { Fail "HTTP 429: o servidor pediu para parar; nao insisti, tente mais tarde" }
-      # 5xx / outros -> transitorio
+      if ($code -eq 401 -or $code -eq 403) { Fail "apikey recusada (HTTP $code): apikey inválida ou instância errada" }
+      if ($code -eq 404) { Fail "HTTP 404: a instância '$Instance' não existe? Confira o nome" }
+      if ($code -eq 400) { Fail "HTTP 400: o servidor recusou o pedido: $det" }
+      if ($code -eq 429) { Fail "HTTP 429: o servidor pediu para parar; não insisti, tente mais tarde" }
+      if ($code -eq 413) { Fail "HTTP 413: arquivo grande demais para o proxy do servidor; repetir não resolve, envie a mídia por URL (REFERENCIA.md, erro 413)" }
+      if ($code -lt 500) { Fail "HTTP $code : $det" }
+      # 5xx -> transitorio
       $lastErr = "HTTP $code : $det"; $transient = $true
     }
     if ($attempt -lt $MaxTries) {
@@ -113,7 +116,7 @@ function Invoke-Evo([string]$path, [hashtable]$body) {
       Start-Sleep -Milliseconds $wait
     }
   }
-  Fail "falhou apos $MaxTries tentativas em $path : $lastErr"
+  Fail "falhou após $MaxTries tentativas em $path : $lastErr"
 }
 
 # --- normaliza numero BR e resolve o JID real (so digito -> candidatos -> existe?) ---
@@ -122,7 +125,7 @@ function Resolve-Target([string]$raw) {
   # ja e JID (contato @s.whatsapp.net ou grupo @g.us) -> usa direto
   if ($t -match '@') { return $t }
   $d = ($t -replace '\D', '')                      # so digitos
-  if (-not $d) { Fail "destino vazio/invalido: '$raw'" }
+  if (-not $d) { Fail "destino vazio ou inválido: '$raw'" }
   $d = $d -replace '^0+', ''                        # tira 0 a esquerda (DDD/operadora)
   if ($d.Length -ge 12 -and $d.StartsWith('55')) { $core = $d.Substring(2) } # ja tem DDI 55
   elseif ($d.Length -ge 10 -and $d.Length -le 11) { $core = $d }             # DDD+numero sem 55
@@ -138,15 +141,15 @@ function Resolve-Target([string]$raw) {
   # sem validacao nao ha envio: nunca chuta o numero
   try {
     $chk = Invoke-Evo "/chat/whatsappNumbers/$([uri]::EscapeDataString($Instance))" @{ numbers = @($cands) }
-  } catch { Fail "nao consegui validar o numero: $($_.Exception.Message)" }
+  } catch { Fail "não consegui validar o número: $($_.Exception.Message)" }
   foreach ($c in $chk) { if ($c.exists -and $c.jid) { return $c.jid } }
-  Fail "nenhum numero tem WhatsApp (testei: $($cands -join ', ')): revise o contato, nao chuto"
+  Fail "nenhum número tem WhatsApp (testei: $($cands -join ', ')): revise o contato, não chuto"
 }
 
 # --- le arquivo local -> base64 DENTRO do script (nunca no contexto do modelo) ---
 function Get-MediaPayload([string]$src) {
   if ($src -match '^https?://') { return @{ value = $src; kind = 'url' } }
-  if (-not (Test-Path -LiteralPath $src)) { Fail "arquivo nao encontrado: $src" }
+  if (-not (Test-Path -LiteralPath $src)) { Fail "arquivo não encontrado: $src" }
   $bytes = [IO.File]::ReadAllBytes((Resolve-Path -LiteralPath $src))
   return @{ value = [Convert]::ToBase64String($bytes); kind = 'file'; bytes = $bytes.Length }
 }
@@ -159,7 +162,7 @@ switch ($mode) {
     $body = @{ number = $target; text = $Text }
     if ($Delay -gt 0) { $body.delay = $Delay }
     $path = "/message/sendText/$encInst"
-    $human = "texto ($($Text.Length) chars)"
+    $human = "texto ($($Text.Length) caracteres)"
   }
   'pdf' {
     $m = Get-MediaPayload $File
@@ -184,19 +187,20 @@ switch ($mode) {
     if ($Caption) { $body.caption = $Caption }
     if ($Delay -gt 0) { $body.delay = $Delay }
     $path = "/message/sendMedia/$encInst"
-    $human = if ($m.kind -eq 'file') { "$mtype '$fn' ($([math]::Round($m.bytes/1KB)) KB)" } else { "$mtype '$fn' (url)" }
+    $tipo = @{ document = 'documento'; video = 'vídeo'; image = 'imagem' }[$mtype]
+    $human = if ($m.kind -eq 'file') { "$tipo '$fn' ($([math]::Round($m.bytes/1KB)) KB)" } else { "$tipo '$fn' (url)" }
   }
   'audio' {
     $m = Get-MediaPayload $Audio
     $body = @{ number = $target; audio = $m.value }
     if ($Delay -gt 0) { $body.delay = $Delay }
     $path = "/message/sendWhatsAppAudio/$encInst"
-    $human = if ($m.kind -eq 'file') { "audio ($([math]::Round($m.bytes/1KB)) KB, vira voz PTT)" } else { "audio (url, vira voz PTT)" }
+    $human = if ($m.kind -eq 'file') { "áudio ($([math]::Round($m.bytes/1KB)) KB, chega como mensagem de voz)" } else { "áudio (url, chega como mensagem de voz)" }
   }
 }
 
 if ($DryRun) {
-  Write-Output "DRYRUN [$Instance] -> $target | $human | endpoint $path (NAO enviado)"
+  Write-Output "DRYRUN [$Instance] -> $target | $human | endpoint $path (NÃO enviado)"
   exit 0
 }
 

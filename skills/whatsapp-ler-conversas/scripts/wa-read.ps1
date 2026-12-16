@@ -311,7 +311,7 @@ try {
     Invoke-Remember
     if ($LastExplicit -and $Last -eq 0) { exit 0 }
   }
-  if (-not $To -and -not $Who) { throw 'diga quem ler: -Who <nome> ou -To <numero|JID>, ou use -Inbox' }
+  if (-not $To -and -not $Who) { throw 'diga quem ler: -Who <nome> ou -To <número|JID>, ou use -Inbox' }
   Invoke-Read
   exit 0
 } catch {

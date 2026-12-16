@@ -5,9 +5,11 @@ description: Envia mensagem de texto pelo WhatsApp via Evolution API, por script
 
 # Enviar texto no WhatsApp (Evolution, sem MCP)
 
-> Tarefa mecânica, modelo leve basta.
-> Envie por este motor, não por uma tool de envio do MCP: o motor confirma que o número tem
-> WhatsApp antes de enviar e devolve uma linha só.
+> É uma tarefa mecânica: um modelo mais leve dá conta.
+> Envie por este motor, não por uma tool de envio do MCP: o motor confirma que o número brasileiro
+> com DDD tem WhatsApp antes de enviar (JID, `-NoValidate` e número sem DDD ou estrangeiro vão sem
+> confirmação) e devolve uma linha só. JID é o identificador do contato ou do grupo no WhatsApp:
+> `...@s.whatsapp.net` para contato, `...@g.us` para grupo.
 > Se `${CLAUDE_SKILL_DIR}` aparecer sem ser trocado por um caminho (Codex), use a pasta onde está este SKILL.md.
 
 Antes de enviar, leia `${CLAUDE_SKILL_DIR}/REFERENCIA.md`: credenciais, normalização do número,
@@ -24,8 +26,8 @@ Texto com acento ou com várias linhas: no bash, entre aspas simples; no PowerSh
 
 ## Parâmetros
 
-- `-To`: número em qualquer formato (ex.: `5500900000000`) ou JID. O motor normaliza e confirma o
-  número. Grupo: JID `...@g.us`.
+- `-To`: número em qualquer formato (ex.: `5500900000000`) ou JID. O motor normaliza o número e
+  confirma o brasileiro com DDD (detalhe na REFERENCIA). Grupo: JID `...@g.us`.
 - `-Instance`: de qual número sai. Sem ele vale `EVOLUTION_INSTANCE`; sem os dois, o motor para com `ERRO:`.
 - `-DryRun`: valida o destino e mostra o que faria, sem enviar.
 - `-TimeoutSec`: espera máxima pela resposta do servidor (padrão 45).
@@ -35,5 +37,5 @@ Texto com acento ou com várias linhas: no bash, entre aspas simples; no PowerSh
 - **Efeito externo real. Confirme destinatário e conteúdo antes de enviar**, com o usuário.
   Exceção: envio para o seu próprio número ou `-DryRun`.
 - Só troque de `-Instance` se o usuário pedir: instância errada envia pelo número errado.
-- Saída esperada: `OK [instancia] -> <jid> | texto (...) | id=...`. Em `ERRO:`, leia o motivo na
+- Saída esperada: `OK [instância] -> <jid> | texto (...) | id=...`. Em `ERRO:`, leia o motivo na
   REFERENCIA e não reenvie às cegas.

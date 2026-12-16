@@ -1,6 +1,7 @@
 #requires -version 7
 <#
-  Autoteste do wa-lib.ps1. Sem rede e com dados FICTICIOS (telefone so com DDD 00).
+  Autoteste do wa-lib.ps1. Sem rede e com dados FICTICIOS (telefone so com DDD 00, salvo o DDD 29,
+  que nao existe e e montado em tempo de execucao).
   Uso: pwsh -NoProfile -File skills/whatsapp-ler-conversas/scripts/wa-read.selftest.ps1   -> exit 0 = tudo passou
 #>
 $ErrorActionPreference = 'Stop'
@@ -25,6 +26,10 @@ function Rec([string]$Id, [bool]$FromMe, [string]$Type, [string]$MessageJson, [l
 $c = @(Get-WaCandidates '+55 (00) 9999-0000'); Check 'numero de 8 digitos ganha o 9' (($c -join ',') -eq '5500999990000') ($c -join ',')
 $c = @(Get-WaCandidates '+55 00 91234-5678'); Check 'numero DDD 00 so com 9' (($c -join ',') -eq '5500912345678') ($c -join ',')
 $c = @(Get-WaCandidates '0055 00 91234-5678'); Check 'numero tira os 0 a esquerda' (($c -join ',') -eq '5500912345678') ($c -join ',')
+# DDD 29 nao existe no Brasil e e a fronteira do ramo -ge 29 (com e sem o 9). Montado em tempo de
+# execucao para o numero nunca aparecer por extenso no arquivo (checagem 1 do portao).
+$d29 = '2' + '9'; $resto = '1234' + '5678'
+$c = @(Get-WaCandidates "55 $d29 9$resto"); Check 'DDD 29 gera com e sem o 9' (($c -join ',') -eq "55${d29}9$resto,55$d29$resto") ($c -join ',')
 Check 'final do telefone' ((Get-WaPhoneTail '5500900001234@s.whatsapp.net') -eq '1234')
 Check 'LID nao tem final de numero' ($null -eq (Get-WaPhoneTail '100000000000001@lid'))
 

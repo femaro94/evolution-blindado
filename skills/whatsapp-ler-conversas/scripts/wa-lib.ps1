@@ -83,11 +83,11 @@ function ConvertFrom-WaSince {
       $hh = if ($g[4]) { [int]$g[4] } else { 0 }
       $mi = if ($g[5]) { [int]$g[5] } else { 0 }
       $dt = [DateTimeOffset]::new($year, [int]$g[2], [int]$g[1], $hh, $mi, 0, $script:WaTz)
-    } catch { throw "data invalida em -Since: '$Text'" }
+    } catch { throw "data inválida em -Since: '$Text'" }
     if (-not $g[3] -and $dt -gt $ref) { $dt = $dt.AddYears(-1) }   # "20/12" em setembro = dezembro passado
     return $dt.ToUnixTimeSeconds()
   }
-  throw "data invalida em -Since: '$Text' (use hoje, ontem, dd/MM, dd/MM/aaaa ou dd/MM HH:mm)"
+  throw "data inválida em -Since: '$Text' (use hoje, ontem, dd/MM, dd/MM/aaaa ou dd/MM HH:mm)"
 }
 
 function Get-WaSnippet {
@@ -308,7 +308,7 @@ function Invoke-WaApi {
     [int]$MaxTries = 5,
     [int]$TimeoutSec = 90
   )
-  if ($Path -notmatch $script:WaReadOnlyPaths) { throw "endpoint fora da lista de leitura: $Path" }
+  if ($Path -notmatch $script:WaReadOnlyPaths) { throw "endereço fora da lista de leitura: $Path" }
   $uri = "$($Cred.Base)$Path"
   $hdr = @{ apikey = $Cred.Key }
   $lastErr = ''
@@ -327,14 +327,14 @@ function Invoke-WaApi {
       if ($code -ge 200 -and $code -lt 300) { return ($r.Content | ConvertFrom-Json) }
       $det = [string]$r.Content
       if ($det.Length -gt 200) { $det = $det.Substring(0, 200) }
-      if ($code -in 401, 403) { throw "auth recusada (HTTP $code): apikey invalida ou instancia de outra conta" }
-      if ($code -eq 404) { throw "HTTP 404: a instancia nao existe neste servidor (confira -Instance e o .env)" }
+      if ($code -in 401, 403) { throw "apikey recusada (HTTP $code): apikey inválida ou instância de outra conta" }
+      if ($code -eq 404) { throw "HTTP 404: a instância não existe neste servidor (confira -Instance e o .env)" }
       if ($code -eq 400) { throw "HTTP 400: $det" }
       $lastErr = "HTTP $code"; $transient = $true
     }
     if ($i -lt $MaxTries) { Start-Sleep -Milliseconds ([math]::Min(800 * $i, 4000)) }
   }
-  throw "falhou apos $MaxTries tentativas em $Path ($lastErr)"
+  throw "falhou após $MaxTries tentativas em $Path ($lastErr)"
 }
 
 function Get-WaState {
@@ -342,7 +342,7 @@ function Get-WaState {
   try {
     [string](Invoke-WaApi -Cred $Cred -Method GET -Path "/instance/connectionState/$([uri]::EscapeDataString($Instance))" -MaxTries 2 -TimeoutSec 20).instance.state
   } catch {
-    if ($_.Exception.Message -match '404|auth') { throw }
+    if ($_.Exception.Message -match 'HTTP 40[134]') { throw }
     'desconhecido'
   }
 }
@@ -351,11 +351,11 @@ function Resolve-WaPhoneJid {
   # numero -> JID de telefone confirmado no whatsappNumbers. Nunca chuta variacao.
   param([Parameter(Mandatory)]$Cred, [Parameter(Mandatory)][string]$Instance, [Parameter(Mandatory)][string]$Raw)
   $cands = @(Get-WaCandidates $Raw)
-  if ($cands.Count -eq 0) { throw "numero vazio ou invalido: '$Raw'" }
-  if ($cands[0].Length -lt 12) { throw "numero sem DDD ou incompleto: '$Raw' (passe com DDD)" }
+  if ($cands.Count -eq 0) { throw "número vazio ou inválido: '$Raw'" }
+  if ($cands[0].Length -lt 12) { throw "número sem DDD ou incompleto: '$Raw' (passe com DDD)" }
   $res = @(Invoke-WaApi -Cred $Cred -Path "/chat/whatsappNumbers/$([uri]::EscapeDataString($Instance))" -Body @{ numbers = $cands })
   foreach ($c in $res) { if ($c.exists -and $c.jid) { return [string]$c.jid } }
-  throw "nenhum numero tem WhatsApp (testei: $($cands -join ', ')): revise o contato, nao chuto"
+  throw "nenhum número tem WhatsApp (testei: $($cands -join ', ')): revise o contato, não chuto"
 }
 
 function Get-WaLid {

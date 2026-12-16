@@ -26,12 +26,15 @@
 ## Normalização do número
 
 `-To` aceita qualquer formato. O motor tira o que não é dígito e os zeros à esquerda, garante o
-`55`, gera a variação com e sem o 9º dígito e confirma qual existe pelo `whatsappNumbers` (só
-leitura). DDD de 11 a 28 sempre leva o 9; a partir do 29 (Norte, Nordeste e Centro-Oeste) contas
-antigas podem existir sem ele. Se nenhuma variação tem WhatsApp, o motor para: não chuta.
+`55` e confirma pelo `whatsappNumbers` (só leitura) qual variação do número existe. De 11 a 28 o
+motor testa só a variação com o 9; do 29 em diante (todo DDD fora de SP, RJ e ES) testa também a
+variação sem o 9. Se nenhuma variação tem WhatsApp, o motor para: não chuta. Número fora desse
+padrão (menos de 10 dígitos, ou 12 ou mais sem o 55) vai como veio, sem confirmação: passe sempre
+com DDD.
 
-**Grupo:** passe o JID `...@g.us`; não há número a normalizar. JID de contato
-(`...@s.whatsapp.net`) também vai direto.
+**Grupo:** passe o JID (o identificador do contato ou do grupo no WhatsApp: `...@s.whatsapp.net`
+para contato, `...@g.us` para grupo); não há número a normalizar. JID de contato também vai direto,
+sem confirmação.
 
 `-NoValidate` pula a confirmação e usa a primeira variação. Use só com número já conferido.
 
@@ -42,25 +45,24 @@ antigas podem existir sem ele. Se nenhuma variação tem WhatsApp, o motor para:
   Não dá erro, só chega errado.
 - **O tipo sai da extensão:** `.mp4` `.mov` `.m4v` `.webm` viram vídeo; `.png` `.jpg` `.jpeg`
   `.webp` viram imagem; o resto vai como documento. `-AsDocument` força documento.
-- **Vídeo de menos de 6 segundos chega mudo:** o WhatsApp trata clipe curto como GIF, e GIF não
-  tem áudio. O arquivo está certo (confira com `ffprobe` antes de culpar o motor). Saídas: mandar
-  com `-AsDocument` (documento não é transcodificado) e/ou mandar o áudio separado com `-Audio`, que
-  toca como voz.
-- **O base64 infla o arquivo em ~33%:** é esse tamanho que chega ao servidor.
+- **O arquivo vai em base64** (convertido em texto para ir dentro do pedido, cerca de 33% maior):
+  é esse tamanho que chega ao servidor.
 
 ## Erros comuns
 
 | Saída | O que fazer |
 |---|---|
-| `ERRO: instancia ausente` | Passe `-Instance` ou defina `EVOLUTION_INSTANCE`. |
+| `ERRO: instância ausente` | Passe `-Instance` ou defina `EVOLUTION_INSTANCE`. |
 | `ERRO: credenciais ausentes` | Defina `EVOLUTION_BASE_URL` e `EVOLUTION_API_KEY` ou crie `~/.config/evolution-blindado/.env`. |
-| `ERRO: nenhum numero tem WhatsApp` | O contato não tem WhatsApp nesse número. **Revise o contato, não chute outro.** |
-| `auth recusada (HTTP 401/403)` | apikey inválida ou instância de outra conta. |
-| `HTTP 404: instancia ... nao existe?` | Confira `-Instance` e se `EVOLUTION_BASE_URL` aponta o servidor certo. |
-| `HTTP 400: payload rejeitado` | Mídia ou URL inválida, número malformado, campo faltando. |
+| `ERRO: nenhum número tem WhatsApp` | O contato não tem WhatsApp nesse número. **Revise o contato, não chute outro.** |
+| `apikey recusada (HTTP 401/403)` | apikey inválida ou instância de outra conta. |
+| `HTTP 404: a instância ... não existe?` | Confira `-Instance` e se `EVOLUTION_BASE_URL` aponta o servidor certo. |
+| `HTTP 400: o servidor recusou o pedido` | Mídia ou URL inválida, número malformado, campo faltando. |
 | `HTTP 429` | O servidor pediu para parar. O motor **não insiste**: espere antes de tentar de novo e não envie em sequência. |
-| `sem resposta do envio ... NAO reenviei` | Timeout num envio: a mensagem **pode ter chegado**. Confira no WhatsApp antes de mandar de novo. Servidor lento: aumente `-TimeoutSec`. |
-| `falhou apos 10 tentativas` | Erro de conexão ou 5xx repetido (o motor tenta de novo sozinho só nesses casos): servidor fora do ar, tente depois. Se o motivo for `HTTP 413`, veja abaixo. |
+| `sem resposta do envio ... NÃO reenviei` | Timeout num envio: a mensagem **pode ter chegado**. Confira no WhatsApp antes de mandar de novo. Servidor lento: aumente `-TimeoutSec`. |
+| `HTTP 413: arquivo grande demais` | O proxy recusou o tamanho e o motor não repete: siga "O erro 413" abaixo. |
+| `HTTP <código>` (outro 4xx) | O servidor recusou o pedido e o motor não repete: leia o detalhe que vem junto. |
+| `falhou após 10 tentativas` | Erro de conexão ou erro 5xx (falha do lado do servidor) repetido (o motor tenta de novo sozinho só nesses casos): servidor fora do ar, tente depois. |
 
 ## O erro 413 (arquivo grande)
 

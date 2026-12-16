@@ -75,6 +75,9 @@ try {
   $r = Invoke-Send @('-To', $jid, '-Text', 'teste', '-Instance', 'minha_instancia') { param($c) Send-Json $c 429 '{"error":"Too Many Requests"}'; $true }
   Check '429 no sendText: ERRO com exatamente 1 requisicao' ($r.Exit -eq 1 -and $r.Out -like 'ERRO:*' -and $r.Hits.Count -eq 1 -and $r.Hits[0] -eq '/message/sendText/minha_instancia') "exit=$($r.Exit) hits=$($r.Hits -join ',') $($r.Out)"
 
+  $r = Invoke-Send @('-To', $jid, '-Text', 'teste', '-Instance', 'minha_instancia') { param($c) Send-Json $c 413 '{"error":"Request Entity Too Large"}'; $true }
+  Check '413 no sendText: ERRO com exatamente 1 requisicao' ($r.Exit -eq 1 -and $r.Out -like 'ERRO: HTTP 413*' -and $r.Hits.Count -eq 1 -and $r.Hits[0] -eq '/message/sendText/minha_instancia') "exit=$($r.Exit) hits=$($r.Hits -join ',') $($r.Out)"
+
   $r = Invoke-Send @('-To', $jid, '-Text', 'teste', '-Instance', 'minha_instancia', '-TimeoutSec', '2') { $false }
   Check 'sendText mais lento que -TimeoutSec 2: ERRO com exatamente 1 requisicao' ($r.Exit -eq 1 -and $r.Out -like 'ERRO:*' -and $r.Hits.Count -eq 1 -and $r.Hits[0] -eq '/message/sendText/minha_instancia') "exit=$($r.Exit) hits=$($r.Hits -join ',') $($r.Out)"
 
