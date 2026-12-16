@@ -233,9 +233,9 @@ test("erro HTTP com segredo no corpo chega redigido", async () => {
   assert.match(texto, /Unauthorized/);            // o resto do corpo continua legível
 });
 
-test("ACAO DESTRUTIVA nas descrições = destrutivas.json (15)", async () => {
+test("AÇÃO DESTRUTIVA nas descrições = destrutivas.json (15)", async () => {
   const { tools } = await client.listTools();
-  const marcadas = tools.filter((t) => t.description.includes("ACAO DESTRUTIVA")).map((t) => t.name).sort();
+  const marcadas = tools.filter((t) => t.description.includes("AÇÃO DESTRUTIVA")).map((t) => t.name).sort();
   const lista = JSON.parse(readFileSync(join(ROOT, "destrutivas.json"), "utf8")).sort();
   assert.equal(lista.length, 15);
   assert.deepEqual(marcadas, lista);

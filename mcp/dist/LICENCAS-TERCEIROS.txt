@@ -1,7 +1,7 @@
 Pacotes de terceiros embutidos em dist/server.mjs e o texto de licença de cada um.
 
 ========================================================================
-@modelcontextprotocol/sdk@1.29.0 (MIT)
+@modelcontextprotocol/sdk@1.32.2 (MIT)
 ========================================================================
 
 MIT License
