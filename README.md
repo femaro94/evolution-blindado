@@ -10,7 +10,7 @@ A sessão do WhatsApp na Evolution API pode continuar dizendo `open` com o socke
 
 Numa instância de produção, durante um apagão de 15 horas, o monitor antigo rodou cerca de 300 vezes e marcou sucesso em todas.
 
-O evolution-blindado olha a idade da última mensagem recebida. Silêncio além do piso (o limite de silêncio tolerado), sozinho, só gera alarme. Para curar, ele espera um sinal a mais que confirme a queda, como a sonda de grupo (uma consulta aos participantes de um grupo) responder "Connection Closed". Outros sinais são, por exemplo, uma instância de referência (outra conexão no mesmo container, a caixa do Docker onde a Evolution roda) seguir recebendo ou um lote só de mensagens enviadas. Confirmada a queda, ele guarda o log, reinicia o container e avisa por um canal que não depende da instância vigiada.
+O evolution-blindado olha a idade da última mensagem recebida. Silêncio além do piso (o limite de silêncio tolerado), sozinho, só gera alarme. Para curar, ele espera um sinal a mais que confirme a queda, como a sonda de grupo (uma consulta aos participantes de um grupo) responder "Connection Closed". Outros sinais são uma instância de referência (outra conexão no mesmo container) seguir recebendo ou um lote só de mensagens enviadas. O container é a caixa do Docker onde a Evolution roda. Confirmada a queda, ele guarda o log, reinicia o container e avisa por um canal que não depende da instância vigiada.
 
 <p align="center">
   <img src="assets/queda-silenciosa.gif" alt="Animação: um tubo transparente leva balões de conversa através de um pote com uma luz acesa até uma tigela; de repente os balões param todos no mesmo instante, a luz do pote continua acesa e a cena escurece aos poucos." width="720">
@@ -227,7 +227,7 @@ Clone o repositório e use a pasta do clone no lugar de `<pasta-do-clone>`.
    claude mcp add --transport stdio --scope user evolution -- node <pasta-do-clone>/mcp/dist/server.mjs
    ```
 
-   Se o servidor não enxergar as variáveis do ambiente (caso ainda não conferido), dá para passá-las com `--env`. **Atenção: assim a chave fica gravada em texto puro no `~/.claude.json`.**
+   Sem `--env`, o servidor herda as variáveis do ambiente. Num teste contra uma Evolution falsa, ele conectou e a requisição com a chave foi aceita. Também dá para passá-las com `--env`, como abaixo. **Atenção: assim a chave fica gravada em texto puro no `~/.claude.json`.** Prefira o comando acima.
 
    ```
    claude mcp add --env EVOLUTION_BASE_URL=https://evolution.exemplo.com --env EVOLUTION_API_KEY=cole-sua-chave --transport stdio --scope user evolution -- node <pasta-do-clone>/mcp/dist/server.mjs
@@ -346,6 +346,7 @@ Ficar no ar 100% do tempo não existe com uma biblioteca não oficial do WhatsAp
 - **Os números do piso valem para a instância onde foram medidos.** Com pouco tráfego, o piso de 30 min vira uma metralhadora de falso positivo: recalibre.
 - **Trocar a versão não bastou.** Atualizar o Baileys (a biblioteca não oficial do WhatsApp que a Evolution usa) para a 7.0.0-rc14 fechou uma falha de segurança, mas a instância voltou a cair 16 h depois. A versão 2.3.8 da Evolution reduz um gatilho conhecido do zumbi, e há relatos de zumbi nela; o vigia continua necessário.
 - **O que é novo só rodou nos testes.** A lógica é a v4.1 que rodou em produção. Ela ganhou três regras novas (lote vazio, erro HTTP 401, 403 ou 404 e `soEnvia`) e um ajuste na leitura das últimas mensagens. Essas mudanças e o executor só rodaram nos testes.
+- **Na versão 2.3.8, não foi conferido numa Evolution real se a consulta do vigia traz as mensagens mais novas de todas as conversas.**
 
 ### O que ficou de fora de propósito
 
